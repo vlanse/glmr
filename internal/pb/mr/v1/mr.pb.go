@@ -608,11 +608,13 @@ func (x *GetMergeRequestsResponse_MergeRequest_Status) GetEditorAvailable() bool
 }
 
 type GetMergeRequestsResponse_MergeRequest_Comments struct {
-	state           protoimpl.MessageState `protogen:"open.v1"`
-	UnresolvedCount int32                  `protobuf:"varint,1,opt,name=unresolvedCount,proto3" json:"unresolvedCount,omitempty"`
-	ResolvedCount   int32                  `protobuf:"varint,2,opt,name=resolvedCount,proto3" json:"resolvedCount,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	state              protoimpl.MessageState `protogen:"open.v1"`
+	UnresolvedCount    int32                  `protobuf:"varint,1,opt,name=unresolvedCount,proto3" json:"unresolvedCount,omitempty"`
+	ResolvedCount      int32                  `protobuf:"varint,2,opt,name=resolvedCount,proto3" json:"resolvedCount,omitempty"`
+	OwnResolvedCount   int32                  `protobuf:"varint,3,opt,name=ownResolvedCount,proto3" json:"ownResolvedCount,omitempty"`
+	OwnUnresolvedCount int32                  `protobuf:"varint,4,opt,name=ownUnresolvedCount,proto3" json:"ownUnresolvedCount,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
 }
 
 func (x *GetMergeRequestsResponse_MergeRequest_Comments) Reset() {
@@ -655,6 +657,20 @@ func (x *GetMergeRequestsResponse_MergeRequest_Comments) GetUnresolvedCount() in
 func (x *GetMergeRequestsResponse_MergeRequest_Comments) GetResolvedCount() int32 {
 	if x != nil {
 		return x.ResolvedCount
+	}
+	return 0
+}
+
+func (x *GetMergeRequestsResponse_MergeRequest_Comments) GetOwnResolvedCount() int32 {
+	if x != nil {
+		return x.OwnResolvedCount
+	}
+	return 0
+}
+
+func (x *GetMergeRequestsResponse_MergeRequest_Comments) GetOwnUnresolvedCount() int32 {
+	if x != nil {
+		return x.OwnUnresolvedCount
 	}
 	return 0
 }
@@ -962,9 +978,9 @@ const file_mr_v1_mr_proto_rawDesc = "" +
 	"\x10skipApprovedByMe\x18\x01 \x01(\bR\x10skipApprovedByMe\x12\"\n" +
 	"\fshowOnlyMine\x18\x02 \x01(\bR\fshowOnlyMine\x12*\n" +
 	"\x10butStillShowMine\x18\x03 \x01(\bR\x10butStillShowMine\x12(\n" +
-	"\x0fdoNotShowDrafts\x18\x04 \x01(\bR\x0fdoNotShowDrafts\"\xa6\x10\n" +
+	"\x0fdoNotShowDrafts\x18\x04 \x01(\bR\x0fdoNotShowDrafts\"\x83\x11\n" +
 	"\x18GetMergeRequestsResponse\x12=\n" +
-	"\x06groups\x18\x01 \x03(\v2%.mr.v1.GetMergeRequestsResponse.GroupR\x06groups\x1a\xd7\f\n" +
+	"\x06groups\x18\x01 \x03(\v2%.mr.v1.GetMergeRequestsResponse.GroupR\x06groups\x1a\xb4\r\n" +
 	"\fMergeRequest\x12N\n" +
 	"\aproject\x18\x01 \x01(\v24.mr.v1.GetMergeRequestsResponse.MergeRequest.ProjectR\aproject\x12\x10\n" +
 	"\x03url\x18\x02 \x01(\tR\x03url\x12 \n" +
@@ -999,10 +1015,12 @@ const file_mr_v1_mr_proto_rawDesc = "" +
 	"\x05ready\x18\x03 \x01(\bR\x05ready\x12\x1a\n" +
 	"\boutdated\x18\x04 \x01(\bR\boutdated\x12\x18\n" +
 	"\apending\x18\x05 \x01(\bR\apending\x12(\n" +
-	"\x0feditorAvailable\x18\x06 \x01(\bR\x0feditorAvailable\x1aZ\n" +
+	"\x0feditorAvailable\x18\x06 \x01(\bR\x0feditorAvailable\x1a\xb6\x01\n" +
 	"\bComments\x12(\n" +
 	"\x0funresolvedCount\x18\x01 \x01(\x05R\x0funresolvedCount\x12$\n" +
-	"\rresolvedCount\x18\x02 \x01(\x05R\rresolvedCount\x1a+\n" +
+	"\rresolvedCount\x18\x02 \x01(\x05R\rresolvedCount\x12*\n" +
+	"\x10ownResolvedCount\x18\x03 \x01(\x05R\x10ownResolvedCount\x12.\n" +
+	"\x12ownUnresolvedCount\x18\x04 \x01(\x05R\x12ownUnresolvedCount\x1a+\n" +
 	"\x05Issue\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x10\n" +
 	"\x03url\x18\x02 \x01(\tR\x03url\x1al\n" +

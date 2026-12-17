@@ -208,6 +208,14 @@
         "resolvedCount": {
           "type": "integer",
           "format": "int32"
+        },
+        "ownResolvedCount": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "ownUnresolvedCount": {
+          "type": "integer",
+          "format": "int32"
         }
       }
     },

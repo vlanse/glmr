@@ -52,6 +52,8 @@ message GetMergeRequestsResponse {
     message Comments {
       int32 unresolvedCount = 1;
       int32 resolvedCount = 2;
+      int32 ownResolvedCount = 3;
+      int32 ownUnresolvedCount = 4;
     }
 
     message Issue {

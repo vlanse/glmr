@@ -50,8 +50,10 @@ type Pipeline struct {
 }
 
 type CommentStats struct {
-	ResolvedCount   int
-	UnresolvedCount int
+	ResolvedCount      int
+	UnresolvedCount    int
+	OwnResolvedCount   int
+	OwnUnresolvedCount int
 }
 
 type Status struct {

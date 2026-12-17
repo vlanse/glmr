@@ -242,13 +242,28 @@ func countDiscussions(bots []string, projects []Project) []Project {
 	for i, project := range projects {
 		for j, mr := range project.MergeRequests {
 			var resolved, unresolved int
+			var ownResolved, ownUnresolved int
 			for _, d := range mr.Discussions {
 				threadResolvable := lo.ContainsBy(d.Notes, func(n Note) bool {
 					return n.Resolvable
 				})
+				threadResolved := lo.ContainsBy(d.Notes, func(n Note) bool {
+					return n.Resolvable && n.Resolved
+				})
 				for _, n := range d.Notes {
 					if n.System || lo.Contains(bots, n.Author.Username) {
 						continue
+					}
+					if n.Author.IsMe {
+						noteResolved := n.Resolved
+						if !n.Resolvable {
+							noteResolved = threadResolved
+						}
+						if noteResolved {
+							ownResolved++
+						} else {
+							ownUnresolved++
+						}
 					}
 					if n.Resolvable {
 						if n.Resolved {
@@ -264,8 +279,10 @@ func countDiscussions(bots []string, projects []Project) []Project {
 				}
 			}
 			projects[i].MergeRequests[j].CommentStats = CommentStats{
-				ResolvedCount:   resolved,
-				UnresolvedCount: unresolved,
+				ResolvedCount:      resolved,
+				UnresolvedCount:    unresolved,
+				OwnResolvedCount:   ownResolved,
+				OwnUnresolvedCount: ownUnresolved,
 			}
 		}
 	}

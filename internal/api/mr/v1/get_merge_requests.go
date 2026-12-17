@@ -74,8 +74,10 @@ func (s *Service) GetMergeRequests(ctx context.Context, req *api.GetMergeRequest
 								EditorAvailable: s.editorSvc.IsProjectConfigured(item.Project.ID),
 							},
 							Comments: &api.GetMergeRequestsResponse_MergeRequest_Comments{
-								ResolvedCount:   int32(item.CommentStats.ResolvedCount),
-								UnresolvedCount: int32(item.CommentStats.UnresolvedCount),
+								ResolvedCount:      int32(item.CommentStats.ResolvedCount),
+								UnresolvedCount:    int32(item.CommentStats.UnresolvedCount),
+								OwnResolvedCount:   int32(item.CommentStats.OwnResolvedCount),
+								OwnUnresolvedCount: int32(item.CommentStats.OwnUnresolvedCount),
 							},
 							Age:            fmt.Sprintf("%dd", int(time.Since(item.CreatedAt).Hours()/24)),
 							ApprovedBefore: item.ApprovedBefore,
