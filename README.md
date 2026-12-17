@@ -1,5 +1,5 @@
 # GLMR
-v0.0.23
+v0.0.24
 
 aka **G**it**L**ab **M**erge **R**equests
 
