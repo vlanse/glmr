@@ -1,0 +1,243 @@
+{
+  "swagger": "2.0",
+  "info": {
+    "title": "settings/v1/settings.proto",
+    "version": "version not set"
+  },
+  "tags": [
+    {
+      "name": "Settings",
+      "description": "Reading and writing of glmr-config.yaml."
+    }
+  ],
+  "consumes": [
+    "application/json"
+  ],
+  "produces": [
+    "application/json"
+  ],
+  "paths": {
+    "/settings/v1/GetSettings": {
+      "post": {
+        "summary": "Returns the current configuration with secrets masked.",
+        "operationId": "Settings_GetSettings",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1Config"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1GetSettingsRequest"
+            }
+          }
+        ],
+        "tags": [
+          "Settings"
+        ]
+      }
+    },
+    "/settings/v1/UpdateSettings": {
+      "post": {
+        "summary": "Replaces everything that is present in Config.",
+        "operationId": "Settings_UpdateSettings",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1UpdateSettingsResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "description": "Mirrors glmr-config.yaml: GetSettings returns exactly what UpdateSettings accepts.",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1Config"
+            }
+          }
+        ],
+        "tags": [
+          "Settings"
+        ]
+      }
+    }
+  },
+  "definitions": {
+    "ConfigEditor": {
+      "type": "object",
+      "properties": {
+        "cmd": {
+          "type": "string"
+        }
+      }
+    },
+    "ConfigGitlab": {
+      "type": "object",
+      "properties": {
+        "url": {
+          "type": "string"
+        },
+        "token": {
+          "type": "string",
+          "description": "Secret: always masked in responses, an asterisk per character.\nOn update: empty or masked (asterisks only) - keep the current token, anything else - replace it."
+        },
+        "bots": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ConfigGroup": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "projects": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/ConfigProject"
+          }
+        }
+      }
+    },
+    "ConfigJira": {
+      "type": "object",
+      "properties": {
+        "url": {
+          "type": "string"
+        }
+      }
+    },
+    "ConfigProject": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string",
+          "format": "int64"
+        },
+        "path": {
+          "type": "string",
+          "title": "local project path, for editor integration"
+        },
+        "attrs": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Arbitrary extra attributes for project_links templates, everything except name/id/path."
+        }
+      }
+    },
+    "ConfigProjectLink": {
+      "type": "object",
+      "properties": {
+        "displayName": {
+          "type": "string"
+        },
+        "template": {
+          "type": "string"
+        }
+      }
+    },
+    "protobufAny": {
+      "type": "object",
+      "properties": {
+        "@type": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true
+    },
+    "rpcStatus": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "message": {
+          "type": "string"
+        },
+        "details": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/protobufAny"
+          }
+        }
+      }
+    },
+    "v1Config": {
+      "type": "object",
+      "properties": {
+        "gitlab": {
+          "$ref": "#/definitions/ConfigGitlab"
+        },
+        "jira": {
+          "$ref": "#/definitions/ConfigJira"
+        },
+        "editor": {
+          "$ref": "#/definitions/ConfigEditor"
+        },
+        "showStarred": {
+          "type": "boolean"
+        },
+        "groups": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/ConfigGroup"
+          }
+        },
+        "projectLinks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/ConfigProjectLink"
+          }
+        },
+        "configPath": {
+          "type": "string",
+          "description": "Active config file; filled on read, ignored on write."
+        }
+      },
+      "description": "Mirrors glmr-config.yaml: GetSettings returns exactly what UpdateSettings accepts."
+    },
+    "v1GetSettingsRequest": {
+      "type": "object"
+    },
+    "v1UpdateSettingsResponse": {
+      "type": "object"
+    }
+  }
+}

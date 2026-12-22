@@ -7,6 +7,8 @@ import (
 	"log"
 	"net"
 	"net/http"
+	"net/url"
+	"regexp"
 	"strings"
 
 	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
@@ -19,6 +21,10 @@ import (
 var (
 	grpcServerEndpoint = "localhost:10002"
 	httpServerEndpoint = "localhost:8082"
+
+	// the API changes the editor command via the settings, so it must not be reachable
+	// from arbitrary websites: only loopback hosts and origins are let in
+	loopbackHost = regexp.MustCompile(`^(localhost|127\.0\.0\.1|\[::1])(:\d+)?$`)
 )
 
 func runGrpcServer(srv *grpc.Server) error {
@@ -85,16 +91,38 @@ func serveGrpcGateway(mux *runtime.ServeMux) error {
 	return nil
 }
 
-func corsMiddleware(h http.Handler) http.Handler {
+// guardMiddleware lets the API be called only from the machine itself: requests with
+// a foreign Host or Origin are rejected (not merely hidden by CORS, the browser sends
+// "simple" requests anyway), the loopback ones - the embedded UI and local dev servers -
+// get permissive CORS headers.
+func guardMiddleware(h http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Access-Control-Allow-Origin", r.Header.Get("Origin"))
-		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PATCH, DELETE")
-		w.Header().Set("Access-Control-Allow-Headers", "Accept, Content-Type, Content-Length, Accept-Encoding, Authorization, ResponseType")
+		if !loopbackHost.MatchString(r.Host) {
+			http.Error(w, "only loopback hosts are allowed", http.StatusForbidden)
+			return
+		}
+
+		if origin := r.Header.Get("Origin"); origin != "" {
+			if !isLoopbackOrigin(origin) {
+				http.Error(w, "origin not allowed", http.StatusForbidden)
+				return
+			}
+
+			w.Header().Set("Access-Control-Allow-Origin", origin)
+			w.Header().Set("Vary", "Origin")
+			w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PATCH, DELETE")
+			w.Header().Set("Access-Control-Allow-Headers", "Accept, Content-Type, Content-Length, Accept-Encoding, Authorization, ResponseType")
+		}
 		if r.Method == "OPTIONS" {
 			return
 		}
 		h.ServeHTTP(w, r)
 	})
+}
+
+func isLoopbackOrigin(origin string) bool {
+	u, err := url.Parse(origin)
+	return err == nil && (u.Scheme == "http" || u.Scheme == "https") && loopbackHost.MatchString(u.Host)
 }
 
 func serveFrontend(mux *runtime.ServeMux) error {
@@ -136,5 +164,5 @@ func runServer(srv *grpc.Server, mux *runtime.ServeMux) error {
 		return err
 	}
 
-	return http.ListenAndServe(httpServerEndpoint, corsMiddleware(mux))
+	return http.ListenAndServe(httpServerEndpoint, guardMiddleware(mux))
 }
