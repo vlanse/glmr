@@ -5,24 +5,29 @@ import (
 	"fmt"
 
 	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
-	"github.com/samber/lo"
 	editorV1 "github.com/vlanse/glmr/internal/api/editor/v1"
 	mrV1 "github.com/vlanse/glmr/internal/api/mr/v1"
+	settingsV1 "github.com/vlanse/glmr/internal/api/settings/v1"
 	versionV1 "github.com/vlanse/glmr/internal/api/version/v1"
 	"github.com/vlanse/glmr/internal/service/editor"
 	"github.com/vlanse/glmr/internal/service/gitlab"
 	"github.com/vlanse/glmr/internal/service/linker"
 	"github.com/vlanse/glmr/internal/service/mr"
+	"github.com/vlanse/glmr/internal/service/settings"
 	"github.com/vlanse/glmr/internal/util/config"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
+)
+
+const (
+	configFilename = "glmr-config.yaml"
 )
 
 type App struct {
 	grpcServer *grpc.Server
 	mux        *runtime.ServeMux
 
-	cfgProvider *config.Provider[Config]
+	settingsSvc *settings.Service
 
 	gitlabSvc *gitlab.Service
 	mrSvc     *mr.Service
@@ -36,7 +41,6 @@ func NewApp() *App {
 
 func (a *App) Run(ctx context.Context) error {
 	initializers := []func(ctx context.Context) error{
-		a.initConfig,
 		a.initServices,
 		a.initAPI,
 		a.startBackgroundWorkers,
@@ -51,19 +55,12 @@ func (a *App) Run(ctx context.Context) error {
 	return nil
 }
 
-func (a *App) initConfig(_ context.Context) error {
-	var err error
-
-	if a.cfgProvider, err = config.MakeProvider[Config](configFilename); err != nil {
+func (a *App) initServices(_ context.Context) error {
+	provider, err := config.MakeProvider[settings.Config](configFilename)
+	if err != nil {
 		return err
 	}
-	a.cfgProvider.ChangeCallback = a.updateConfig
-
-	return nil
-}
-
-func (a *App) initServices(_ context.Context) error {
-	cfg := a.cfgProvider.GetConfig()
+	cfg := provider.GetConfig()
 
 	a.gitlabSvc = gitlab.NewService(gitlab.Settings{
 		BaseURL: cfg.Gitlab.URL,
@@ -76,7 +73,7 @@ func (a *App) initServices(_ context.Context) error {
 
 	a.linkerSvc = linker.NewService()
 
-	a.updateConfig(cfg)
+	a.settingsSvc = settings.New(provider, a.gitlabSvc, a.mrSvc, a.editorSvc, a.linkerSvc)
 
 	return nil
 }
@@ -100,77 +97,14 @@ func (a *App) initAPI(ctx context.Context) error {
 		return fmt.Errorf("init editor v1 API: %w", err)
 	}
 
+	if err := settingsV1.New(a.settingsSvc).Register(ctx, a.grpcServer, a.mux, grpcServerEndpoint, opts); err != nil {
+		return fmt.Errorf("init settings v1 API: %w", err)
+	}
+
 	return nil
 }
 
 func (a *App) startBackgroundWorkers(_ context.Context) error {
 	fmt.Printf("Web interface available at http://%s\n", httpServerEndpoint)
 	return runServer(a.grpcServer, a.mux)
-}
-
-func (a *App) updateConfig(cfg Config) {
-	mrSettings := mr.Settings{
-		JIRA: mr.JIRA{
-			URL: cfg.JIRA.URL,
-		},
-		Groups: lo.Map(cfg.Groups, func(item Group, _ int) mr.ProjectGroupSettings {
-			return mr.ProjectGroupSettings{
-				Name: item.Name,
-				Projects: lo.Map(item.Projects, func(item Project, _ int) mr.ProjectSettings {
-					return mr.ProjectSettings{
-						Name: item.Name,
-						ID:   item.ID,
-					}
-				}),
-			}
-		}),
-		ShowStarred: cfg.ShowStarred,
-		Bots:        cfg.Gitlab.Bots,
-	}
-	a.mrSvc.UpdateSettings(mrSettings)
-
-	editorSettings := editor.Settings{
-		Cmd: cfg.Editor.Cmd,
-		Projects: func() []editor.Project {
-			var res []editor.Project
-			for _, g := range cfg.Groups {
-				for _, p := range g.Projects {
-					if len(p.Path) > 0 {
-						res = append(res, editor.Project{
-							ID:   p.ID,
-							Path: p.Path,
-						})
-					}
-				}
-			}
-			return res
-		}(),
-	}
-	a.editorSvc.UpdateSettings(editorSettings)
-
-	a.gitlabSvc.UpdateSettings(gitlab.Settings{
-		BaseURL: cfg.Gitlab.URL,
-		Token:   cfg.Gitlab.Token,
-	})
-
-	a.linkerSvc.UpdateSettings(linker.Settings{
-		Templates: lo.Map(cfg.ProjectLinks, func(item ProjectLink, _ int) linker.Link {
-			return linker.Link{
-				DisplayName: item.DisplayName,
-				Link:        item.Template,
-			}
-		}),
-		Projects: func() []linker.Project {
-			var res []linker.Project
-			for _, g := range cfg.Groups {
-				for _, p := range g.Projects {
-					res = append(res, linker.Project{
-						ID:    p.ID,
-						Attrs: p.Attrs,
-					})
-				}
-			}
-			return res
-		}(),
-	})
 }

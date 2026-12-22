@@ -1,0 +1,76 @@
+syntax = "proto3";
+package settings.v1;
+option go_package = "github.com/vlanse/glmr/proto/settings/v1";
+
+import "google/api/annotations.proto";
+
+// Reading and writing of glmr-config.yaml.
+service Settings {
+  // Returns the current configuration with secrets masked.
+  rpc GetSettings(GetSettingsRequest) returns (Config) {
+    option (google.api.http) = {
+      post: "/settings/v1/GetSettings"
+      body: "*"
+    };
+  }
+
+  // Replaces everything that is present in Config.
+  rpc UpdateSettings(Config) returns (UpdateSettingsResponse) {
+    option (google.api.http) = {
+      post: "/settings/v1/UpdateSettings"
+      body: "*"
+    };
+  }
+}
+
+message GetSettingsRequest {
+}
+
+message UpdateSettingsResponse {
+}
+
+// Mirrors glmr-config.yaml: GetSettings returns exactly what UpdateSettings accepts.
+message Config {
+  message Gitlab {
+    string url = 1;
+    // Secret: always masked in responses, an asterisk per character.
+    // On update: empty or masked (asterisks only) - keep the current token, anything else - replace it.
+    string token = 2;
+    repeated string bots = 3;
+  }
+
+  message Jira {
+    string url = 1;
+  }
+
+  message Editor {
+    string cmd = 1;
+  }
+
+  message Group {
+    string name = 1;
+    repeated Project projects = 2;
+  }
+
+  message Project {
+    string name = 1;
+    int64 id = 2;
+    string path = 3; // local project path, for editor integration
+    // Arbitrary extra attributes for project_links templates, everything except name/id/path.
+    map<string, string> attrs = 4;
+  }
+
+  message ProjectLink {
+    string displayName = 1;
+    string template = 2;
+  }
+
+  Gitlab gitlab = 1;
+  Jira jira = 2;
+  Editor editor = 3;
+  bool showStarred = 4;
+  repeated Group groups = 5;
+  repeated ProjectLink projectLinks = 6;
+  // Active config file; filled on read, ignored on write.
+  string configPath = 7;
+}

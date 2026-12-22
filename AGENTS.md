@@ -18,7 +18,7 @@ make buf-deps            # make deps + buf dep update
 make generate            # regenerate protobuf code (needs ./bin on PATH, target adds it)
 ```
 
-- There are no tests, no CI, and no linter config in this repo.
+- There is no CI and no linter config in this repo. Tests exist for the yaml patcher only: `go test ./internal/util/yamlpatch/`.
 - Codegen tools (buf, protoc plugins, goose) are pinned via the Go 1.25+ `tool` directive in `go.mod`; they install to `./bin`, not `~/go/bin`.
 
 ## Generated / committed artifacts — never hand-edit
@@ -36,3 +36,7 @@ make generate            # regenerate protobuf code (needs ./bin on PATH, target
 
 - `glmr-config.yaml` (format in README) is looked up in cwd → binary's dir → home dir, and hot-reloaded via fsnotify — no restart needed after edits.
 - A gitignored `glmr-config.yaml` in the repo root contains a real GitLab token. Never commit it, quote it, or paste its contents anywhere.
+- The config model lives in `internal/service/settings` (`package main` can't be imported); settings are read and written via the API (`internal/api/settings/v1`). The token is never returned as is (`settings.secretMask`); on update an empty or masked token keeps the current one.
+- `settings.New` is the only place that pushes the config into the services: it registers the service as the change callback of `config.Provider` and applies the current config. `cmd/glmr/app.go` only wires things up and does not touch the config itself.
+- The file is patched as a `yaml.Node` tree, never rewritten from the struct: comments, blank lines and unknown keys must survive. The generic part is `internal/util/yamlpatch`: `Parse`/`Encode` keep blank lines, `Patch(doc, diff any)` merges a Go value (encoded by `go.yaml.in/yaml/v4`) into the document. The output options are set explicitly there and must be used for both the diff and the document: v4 defaults would indent sequences compactly, wrap long lines at 80 characters and prefer single quotes. `settings.applyConfig` only adds the app rules: the token mask and the reserved project attributes. The file is written in place — a rename over the file kills the fsnotify watch.
+- `guardMiddleware` (`cmd/glmr/server.go`) rejects non-loopback `Host`/`Origin`: the settings write endpoint changes `editor.cmd`, so the API must not be reachable from arbitrary websites.

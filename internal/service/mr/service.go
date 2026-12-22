@@ -54,6 +54,14 @@ func (s *Service) UpdateSettings(settings Settings) {
 	s.settings = settings
 }
 
+func (s *Service) ResetCache() {
+	s.mx.Lock()
+	defer s.mx.Unlock()
+
+	s.currentUser = nil
+	s.projectsByID = make(map[int64]gitlab.Project)
+}
+
 func (s *Service) GetMergeRequests(ctx context.Context, filter Filter) ([]MergeRequestsGroup, error) {
 	currentUser, err := s.getCurrentUser(ctx)
 	if err != nil {
