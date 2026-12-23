@@ -14,6 +14,7 @@ import (
 	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
 	"github.com/swaggest/swgui/v5emb"
 	"github.com/vlanse/glmr/internal"
+	"github.com/vlanse/glmr/internal/jetbrains"
 	"github.com/vlanse/glmr/internal/util/swagger"
 	"google.golang.org/grpc"
 )
@@ -21,6 +22,10 @@ import (
 var (
 	grpcServerEndpoint = "localhost:10002"
 	httpServerEndpoint = "localhost:8082"
+
+	pluginRepositoryDir  = "/jetbrains"
+	pluginRepositoryPath = pluginRepositoryDir + "/plugins.xml"
+	pluginRepositoryURL  = "http://" + httpServerEndpoint + pluginRepositoryPath
 
 	// the API changes the editor command via the settings, so it must not be reachable
 	// from arbitrary websites: only loopback hosts and origins are let in
@@ -91,6 +96,24 @@ func serveGrpcGateway(mux *runtime.ServeMux) error {
 	return nil
 }
 
+func servePluginRepository(mux *runtime.ServeMux) error {
+	repo, err := jetbrains.NewRepository("http://" + httpServerEndpoint + pluginRepositoryDir)
+	if err != nil {
+		return err
+	}
+
+	if err = mux.HandlePath(
+		http.MethodGet, pluginRepositoryDir+"/{name}",
+		func(w http.ResponseWriter, r *http.Request, pathParams map[string]string) {
+			repo.ServeHTTP(w, r)
+		},
+	); err != nil {
+		return err
+	}
+
+	return nil
+}
+
 // guardMiddleware lets the API be called only from the machine itself: requests with
 // a foreign Host or Origin are rejected (not merely hidden by CORS, the browser sends
 // "simple" requests anyway), the loopback ones - the embedded UI and local dev servers -
@@ -157,6 +180,10 @@ func runServer(srv *grpc.Server, mux *runtime.ServeMux) error {
 	}
 
 	if err := serveGrpcGateway(mux); err != nil {
+		return err
+	}
+
+	if err := servePluginRepository(mux); err != nil {
 		return err
 	}
 

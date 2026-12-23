@@ -40,6 +40,24 @@ jira: # optional section for JIRA integration
 editor: # optional section for editor integration
   cmd: "/bin/my-favourite-editor {project_path}" # pay attention to {project_path}, it will be replaced by actual project path
 
+# optional integrations with editors
+# first enabled integration in list will be used to open project
+# pay attention to {project_path}, it will be replaced by actual project path
+editors: 
+  
+  # basic integration that just opens any editor with project path as parameter
+  - kind: basic
+    enabled: true
+    param:
+      cmd: /usr/bin/code {project_path}
+
+  # JetBrains IDEs integration via bridge plugin, opens MR in IDE with optional checkout
+  # {project_path} must still be specified for every project
+  - kind: jetbrains-bridge 
+    enabled: true
+    param:
+      checkout: branch # branch, worktree, none
+
 show_starred: true # add if you want to include starred projects as separate group
 
 project_links: # custom links template configuration
@@ -74,6 +92,17 @@ Web interface available at http://localhost:8082
 Open Web UI in your favourite browser:
 
 <img alt="GLMR web UI" src="https://github.com/user-attachments/assets/a1de7ac8-02ef-45e0-bc43-c3e998411171" />
+
+
+### JetBrains IDE plugin
+
+To open merge requests in a JetBrains IDE, glmr serves its own plugin ("GLMR Bridge") as a plugin repository.
+
+In the IDE open *Settings | Plugins | ⚙ | Manage Plugin Repositories*, add
+```
+http://localhost:8082/jetbrains/plugins.xml
+```
+and install **GLMR Bridge** from the Marketplace. glmr must be running at that moment: the repository is served by it.
 
 
 ### Custom links

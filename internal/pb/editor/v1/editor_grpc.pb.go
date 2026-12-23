@@ -19,7 +19,8 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	Editor_OpenProject_FullMethodName = "/mr.v1.Editor/OpenProject"
+	Editor_OpenProject_FullMethodName = "/editor.v1.Editor/OpenProject"
+	Editor_GetStatus_FullMethodName   = "/editor.v1.Editor/GetStatus"
 )
 
 // EditorClient is the client API for Editor service.
@@ -27,6 +28,7 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type EditorClient interface {
 	OpenProject(ctx context.Context, in *OpenProjectRequest, opts ...grpc.CallOption) (*OpenProjectResponse, error)
+	GetStatus(ctx context.Context, in *GetStatusRequest, opts ...grpc.CallOption) (*GetStatusResponse, error)
 }
 
 type editorClient struct {
@@ -47,11 +49,22 @@ func (c *editorClient) OpenProject(ctx context.Context, in *OpenProjectRequest, 
 	return out, nil
 }
 
+func (c *editorClient) GetStatus(ctx context.Context, in *GetStatusRequest, opts ...grpc.CallOption) (*GetStatusResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetStatusResponse)
+	err := c.cc.Invoke(ctx, Editor_GetStatus_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // EditorServer is the server API for Editor service.
 // All implementations must embed UnimplementedEditorServer
 // for forward compatibility.
 type EditorServer interface {
 	OpenProject(context.Context, *OpenProjectRequest) (*OpenProjectResponse, error)
+	GetStatus(context.Context, *GetStatusRequest) (*GetStatusResponse, error)
 	mustEmbedUnimplementedEditorServer()
 }
 
@@ -64,6 +77,9 @@ type UnimplementedEditorServer struct{}
 
 func (UnimplementedEditorServer) OpenProject(context.Context, *OpenProjectRequest) (*OpenProjectResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method OpenProject not implemented")
+}
+func (UnimplementedEditorServer) GetStatus(context.Context, *GetStatusRequest) (*GetStatusResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetStatus not implemented")
 }
 func (UnimplementedEditorServer) mustEmbedUnimplementedEditorServer() {}
 func (UnimplementedEditorServer) testEmbeddedByValue()                {}
@@ -104,16 +120,38 @@ func _Editor_OpenProject_Handler(srv interface{}, ctx context.Context, dec func(
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Editor_GetStatus_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetStatusRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(EditorServer).GetStatus(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Editor_GetStatus_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(EditorServer).GetStatus(ctx, req.(*GetStatusRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Editor_ServiceDesc is the grpc.ServiceDesc for Editor service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
 var Editor_ServiceDesc = grpc.ServiceDesc{
-	ServiceName: "mr.v1.Editor",
+	ServiceName: "editor.v1.Editor",
 	HandlerType: (*EditorServer)(nil),
 	Methods: []grpc.MethodDesc{
 		{
 			MethodName: "OpenProject",
 			Handler:    _Editor_OpenProject_Handler,
+		},
+		{
+			MethodName: "GetStatus",
+			Handler:    _Editor_GetStatus_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

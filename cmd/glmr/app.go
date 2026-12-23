@@ -69,7 +69,7 @@ func (a *App) initServices(_ context.Context) error {
 
 	a.mrSvc = mr.NewService(a.gitlabSvc)
 
-	a.editorSvc = editor.NewService()
+	a.editorSvc = editor.NewService(pluginRepositoryURL)
 
 	a.linkerSvc = linker.NewService()
 

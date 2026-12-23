@@ -2,6 +2,7 @@ package settings_v1
 
 import (
 	"github.com/samber/lo"
+	editorV1 "github.com/vlanse/glmr/internal/api/editor/v1"
 	api "github.com/vlanse/glmr/internal/pb/settings/v1"
 	"github.com/vlanse/glmr/internal/service/settings"
 )
@@ -14,8 +15,14 @@ func configToPb(cfg settings.Config, configPath string) *api.Config {
 			Token: cfg.Gitlab.Token,
 			Bots:  cfg.Gitlab.Bots,
 		},
-		Jira:        &api.Config_Jira{Url: cfg.JIRA.URL},
-		Editor:      &api.Config_Editor{Cmd: cfg.Editor.Cmd},
+		Jira: &api.Config_Jira{Url: cfg.JIRA.URL},
+		Editors: lo.Map(cfg.Editors, func(item settings.Editor, _ int) *api.Config_Editor {
+			return &api.Config_Editor{
+				Kind:    editorV1.KindToPb(item.Kind),
+				Enabled: item.Enabled,
+				Param:   item.Param,
+			}
+		}),
 		ShowStarred: cfg.ShowStarred,
 		Groups: lo.Map(cfg.Groups, func(item settings.Group, _ int) *api.Config_Group {
 			return &api.Config_Group{
@@ -46,7 +53,13 @@ func configFromPb(req *api.Config) settings.Config {
 	cfg.Gitlab.Token = req.GetGitlab().GetToken()
 	cfg.Gitlab.Bots = req.GetGitlab().GetBots()
 	cfg.JIRA.URL = req.GetJira().GetUrl()
-	cfg.Editor.Cmd = req.GetEditor().GetCmd()
+	cfg.Editors = lo.Map(req.GetEditors(), func(item *api.Config_Editor, _ int) settings.Editor {
+		return settings.Editor{
+			Kind:    editorV1.KindFromPb(item.GetKind()),
+			Enabled: item.GetEnabled(),
+			Param:   item.GetParam(),
+		}
+	})
 	cfg.ShowStarred = req.GetShowStarred()
 
 	cfg.Groups = lo.Map(req.GetGroups(), func(item *api.Config_Group, _ int) settings.Group {

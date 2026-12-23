@@ -16,6 +16,38 @@
     "application/json"
   ],
   "paths": {
+    "/editor/v1/GetStatus": {
+      "post": {
+        "operationId": "Editor_GetStatus",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GetStatusResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1GetStatusRequest"
+            }
+          }
+        ],
+        "tags": [
+          "Editor"
+        ]
+      }
+    },
     "/editor/v1/OpenProject": {
       "post": {
         "operationId": "Editor_OpenProject",
@@ -78,10 +110,34 @@
         }
       }
     },
+    "v1EditorKind": {
+      "type": "string",
+      "enum": [
+        "EDITOR_KIND_UNSPECIFIED",
+        "EDITOR_KIND_BASIC",
+        "EDITOR_KIND_JETBRAINS_BRIDGE"
+      ],
+      "default": "EDITOR_KIND_UNSPECIFIED"
+    },
+    "v1GetStatusRequest": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "$ref": "#/definitions/v1EditorKind"
+        }
+      }
+    },
+    "v1GetStatusResponse": {
+      "type": "object"
+    },
     "v1OpenProjectRequest": {
       "type": "object",
       "properties": {
         "projectId": {
+          "type": "string",
+          "format": "int64"
+        },
+        "iid": {
           "type": "string",
           "format": "int64"
         }

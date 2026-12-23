@@ -4,28 +4,31 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log"
-	"os"
-	"os/exec"
-	"path/filepath"
-	"strings"
 	"sync"
-	"unicode"
 
 	"github.com/samber/lo"
 )
 
-const (
-	projectPathPlaceholder = "{project_path}"
-)
+var ErrUnknownKind = errors.New("unknown kind of editor integration")
 
 type Service struct {
 	mx       sync.RWMutex
 	settings Settings
+
+	integrations map[string]func(Integration) integration
 }
 
-func NewService() *Service {
-	return &Service{}
+func NewService(pluginRepositoryURL string) *Service {
+	return &Service{integrations: newIntegrations(pluginRepositoryURL, lo.RangeFrom(ideFirstPort, idePortCount))}
+}
+
+func newIntegrations(pluginRepositoryURL string, ports []int) map[string]func(Integration) integration {
+	return map[string]func(Integration) integration{
+		KindBasic: newBasic,
+		KindJetBrainsBridge: func(settings Integration) integration {
+			return newJetbrains(settings, pluginRepositoryURL, ports)
+		},
+	}
 }
 
 func (s *Service) UpdateSettings(settings Settings) {
@@ -42,104 +45,60 @@ func (s *Service) getSettings() Settings {
 	return s.settings
 }
 
-func (s *Service) OpenProject(_ context.Context, id int64) error {
+func (s *Service) OpenProject(ctx context.Context, id, iid int64) error {
 	settings := s.getSettings()
 
-	if len(settings.Cmd) == 0 {
-		return errors.New("editor command line not configured")
+	active, ok := activeIntegration(settings)
+	if !ok {
+		return errors.New("no editor integration is enabled")
 	}
 
-	project, ok := lo.Find(settings.Projects, func(item Project) bool {
-		return item.ID == id
-	})
+	project, ok := findProject(settings, id)
 	if !ok {
 		return fmt.Errorf("path to project with ID %d not specified", id)
 	}
 
-	parts := splitCmdLine(settings.Cmd)
-	var cmd string
-	var args []string
-	for i, part := range parts {
-		part = strings.TrimSpace(part)
-		if i == 0 {
-			cmd = part
-			continue
-		}
-		if part == projectPathPlaceholder {
-			path := project.Path
-			if strings.HasPrefix(path, "~") {
-				hd, _ := os.UserHomeDir()
-				path = strings.Replace(path, "~", hd, 1)
-			}
-
-			part, _ = filepath.Abs(path)
-		}
-		args = append(args, part)
+	editorIntegration, err := s.integration(active)
+	if err != nil {
+		return err
 	}
+	return editorIntegration.openMR(ctx, project, iid)
+}
 
-	c := exec.Command(cmd, args...)
-	if err := c.Start(); err != nil {
-		return fmt.Errorf("start editor on project: %w", err)
+func (s *Service) GetStatus(ctx context.Context, kind string) error {
+	editorIntegration, err := s.integration(Integration{Kind: kind})
+	if err != nil {
+		return err
 	}
-
-	// wait editor process without blocking the request handler:
-	// GUI editors stay alive for as long as the IDE is open
-	go func() {
-		if err := c.Wait(); err != nil {
-			log.Printf("editor %q exited with error: %v", cmd, err)
-		}
-	}()
-
-	return nil
+	return editorIntegration.status(ctx)
 }
 
 func (s *Service) IsProjectConfigured(id int64) bool {
 	settings := s.getSettings()
 
-	if len(settings.Cmd) == 0 {
+	if _, ok := activeIntegration(settings); !ok {
 		return false
 	}
-
-	_, ok := lo.Find(settings.Projects, func(item Project) bool {
-		return item.ID == id
-	})
+	_, ok := findProject(settings, id)
 	return ok
 }
 
-func splitCmdLine(line string) []string {
-	var (
-		parts  []string
-		cur    strings.Builder
-		quote  rune
-		quoted bool
-	)
-
-	flush := func() {
-		if cur.Len() > 0 || quoted {
-			parts = append(parts, cur.String())
-			cur.Reset()
-			quoted = false
-		}
+func (s *Service) integration(settings Integration) (integration, error) {
+	newIntegration, ok := s.integrations[settings.Kind]
+	if !ok {
+		return nil, fmt.Errorf("%w %q", ErrUnknownKind, settings.Kind)
 	}
+	return newIntegration(settings), nil
+}
 
-	for _, r := range line {
-		switch {
-		case quote != 0:
-			if r == quote {
-				quote = 0
-			} else {
-				cur.WriteRune(r)
-			}
-		case r == '"' || r == '\'':
-			quote = r
-			quoted = true
-		case unicode.IsSpace(r):
-			flush()
-		default:
-			cur.WriteRune(r)
-		}
-	}
-	flush()
+func activeIntegration(settings Settings) (Integration, bool) {
+	return lo.Find(settings.Integrations, func(item Integration) bool {
+		return item.Enabled
+	})
+}
 
-	return parts
+func findProject(settings Settings, id int64) (Project, bool) {
+	return lo.Find(settings.Projects, func(item Project) bool {
+		return item.ID == id
+	})
 }

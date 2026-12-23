@@ -1,9 +1,14 @@
 syntax = "proto3";
-package mr.v1;
-option go_package = "github.com/vlanse/glmr/proto/editor/v1";
+package editor.v1;
+option go_package = "github.com/vlanse/glmr/internal/pb/editor/v1";
 
 import "google/api/annotations.proto";
-import "google/protobuf/timestamp.proto";
+
+enum EditorKind {
+  EDITOR_KIND_UNSPECIFIED = 0;
+  EDITOR_KIND_BASIC = 1;
+  EDITOR_KIND_JETBRAINS_BRIDGE = 2;
+}
 
 service Editor {
   rpc OpenProject(OpenProjectRequest) returns (OpenProjectResponse) {
@@ -12,11 +17,26 @@ service Editor {
       body: "*"
     };
   }
+
+  rpc GetStatus(GetStatusRequest) returns (GetStatusResponse) {
+    option (google.api.http) = {
+      post: "/editor/v1/GetStatus"
+      body: "*"
+    };
+  }
 }
 
 message OpenProjectRequest {
   int64 projectId = 1;
+  int64 iid = 2;
 }
 
 message OpenProjectResponse {
+}
+
+message GetStatusRequest {
+  EditorKind kind = 1;
+}
+
+message GetStatusResponse {
 }

@@ -10,7 +10,6 @@ import (
 	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
-	_ "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
@@ -23,9 +22,59 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+type EditorKind int32
+
+const (
+	EditorKind_EDITOR_KIND_UNSPECIFIED      EditorKind = 0
+	EditorKind_EDITOR_KIND_BASIC            EditorKind = 1
+	EditorKind_EDITOR_KIND_JETBRAINS_BRIDGE EditorKind = 2
+)
+
+// Enum value maps for EditorKind.
+var (
+	EditorKind_name = map[int32]string{
+		0: "EDITOR_KIND_UNSPECIFIED",
+		1: "EDITOR_KIND_BASIC",
+		2: "EDITOR_KIND_JETBRAINS_BRIDGE",
+	}
+	EditorKind_value = map[string]int32{
+		"EDITOR_KIND_UNSPECIFIED":      0,
+		"EDITOR_KIND_BASIC":            1,
+		"EDITOR_KIND_JETBRAINS_BRIDGE": 2,
+	}
+)
+
+func (x EditorKind) Enum() *EditorKind {
+	p := new(EditorKind)
+	*p = x
+	return p
+}
+
+func (x EditorKind) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (EditorKind) Descriptor() protoreflect.EnumDescriptor {
+	return file_editor_v1_editor_proto_enumTypes[0].Descriptor()
+}
+
+func (EditorKind) Type() protoreflect.EnumType {
+	return &file_editor_v1_editor_proto_enumTypes[0]
+}
+
+func (x EditorKind) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use EditorKind.Descriptor instead.
+func (EditorKind) EnumDescriptor() ([]byte, []int) {
+	return file_editor_v1_editor_proto_rawDescGZIP(), []int{0}
+}
+
 type OpenProjectRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	ProjectId     int64                  `protobuf:"varint,1,opt,name=projectId,proto3" json:"projectId,omitempty"`
+	Iid           int64                  `protobuf:"varint,2,opt,name=iid,proto3" json:"iid,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -67,6 +116,13 @@ func (x *OpenProjectRequest) GetProjectId() int64 {
 	return 0
 }
 
+func (x *OpenProjectRequest) GetIid() int64 {
+	if x != nil {
+		return x.Iid
+	}
+	return 0
+}
+
 type OpenProjectResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -103,16 +159,106 @@ func (*OpenProjectResponse) Descriptor() ([]byte, []int) {
 	return file_editor_v1_editor_proto_rawDescGZIP(), []int{1}
 }
 
+type GetStatusRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Kind          EditorKind             `protobuf:"varint,1,opt,name=kind,proto3,enum=editor.v1.EditorKind" json:"kind,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetStatusRequest) Reset() {
+	*x = GetStatusRequest{}
+	mi := &file_editor_v1_editor_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetStatusRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetStatusRequest) ProtoMessage() {}
+
+func (x *GetStatusRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_editor_v1_editor_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetStatusRequest.ProtoReflect.Descriptor instead.
+func (*GetStatusRequest) Descriptor() ([]byte, []int) {
+	return file_editor_v1_editor_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *GetStatusRequest) GetKind() EditorKind {
+	if x != nil {
+		return x.Kind
+	}
+	return EditorKind_EDITOR_KIND_UNSPECIFIED
+}
+
+type GetStatusResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetStatusResponse) Reset() {
+	*x = GetStatusResponse{}
+	mi := &file_editor_v1_editor_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetStatusResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetStatusResponse) ProtoMessage() {}
+
+func (x *GetStatusResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_editor_v1_editor_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetStatusResponse.ProtoReflect.Descriptor instead.
+func (*GetStatusResponse) Descriptor() ([]byte, []int) {
+	return file_editor_v1_editor_proto_rawDescGZIP(), []int{3}
+}
+
 var File_editor_v1_editor_proto protoreflect.FileDescriptor
 
 const file_editor_v1_editor_proto_rawDesc = "" +
 	"\n" +
-	"\x16editor/v1/editor.proto\x12\x05mr.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"2\n" +
+	"\x16editor/v1/editor.proto\x12\teditor.v1\x1a\x1cgoogle/api/annotations.proto\"D\n" +
 	"\x12OpenProjectRequest\x12\x1c\n" +
-	"\tprojectId\x18\x01 \x01(\x03R\tprojectId\"\x15\n" +
-	"\x13OpenProjectResponse2q\n" +
-	"\x06Editor\x12g\n" +
-	"\vOpenProject\x12\x19.mr.v1.OpenProjectRequest\x1a\x1a.mr.v1.OpenProjectResponse\"!\x82\xd3\xe4\x93\x02\x1b:\x01*\"\x16/editor/v1/OpenProjectB(Z&github.com/vlanse/glmr/proto/editor/v1b\x06proto3"
+	"\tprojectId\x18\x01 \x01(\x03R\tprojectId\x12\x10\n" +
+	"\x03iid\x18\x02 \x01(\x03R\x03iid\"\x15\n" +
+	"\x13OpenProjectResponse\"=\n" +
+	"\x10GetStatusRequest\x12)\n" +
+	"\x04kind\x18\x01 \x01(\x0e2\x15.editor.v1.EditorKindR\x04kind\"\x13\n" +
+	"\x11GetStatusResponse*b\n" +
+	"\n" +
+	"EditorKind\x12\x1b\n" +
+	"\x17EDITOR_KIND_UNSPECIFIED\x10\x00\x12\x15\n" +
+	"\x11EDITOR_KIND_BASIC\x10\x01\x12 \n" +
+	"\x1cEDITOR_KIND_JETBRAINS_BRIDGE\x10\x022\xe2\x01\n" +
+	"\x06Editor\x12o\n" +
+	"\vOpenProject\x12\x1d.editor.v1.OpenProjectRequest\x1a\x1e.editor.v1.OpenProjectResponse\"!\x82\xd3\xe4\x93\x02\x1b:\x01*\"\x16/editor/v1/OpenProject\x12g\n" +
+	"\tGetStatus\x12\x1b.editor.v1.GetStatusRequest\x1a\x1c.editor.v1.GetStatusResponse\"\x1f\x82\xd3\xe4\x93\x02\x19:\x01*\"\x14/editor/v1/GetStatusB.Z,github.com/vlanse/glmr/internal/pb/editor/v1b\x06proto3"
 
 var (
 	file_editor_v1_editor_proto_rawDescOnce sync.Once
@@ -126,19 +272,26 @@ func file_editor_v1_editor_proto_rawDescGZIP() []byte {
 	return file_editor_v1_editor_proto_rawDescData
 }
 
-var file_editor_v1_editor_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
+var file_editor_v1_editor_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
+var file_editor_v1_editor_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
 var file_editor_v1_editor_proto_goTypes = []any{
-	(*OpenProjectRequest)(nil),  // 0: mr.v1.OpenProjectRequest
-	(*OpenProjectResponse)(nil), // 1: mr.v1.OpenProjectResponse
+	(EditorKind)(0),             // 0: editor.v1.EditorKind
+	(*OpenProjectRequest)(nil),  // 1: editor.v1.OpenProjectRequest
+	(*OpenProjectResponse)(nil), // 2: editor.v1.OpenProjectResponse
+	(*GetStatusRequest)(nil),    // 3: editor.v1.GetStatusRequest
+	(*GetStatusResponse)(nil),   // 4: editor.v1.GetStatusResponse
 }
 var file_editor_v1_editor_proto_depIdxs = []int32{
-	0, // 0: mr.v1.Editor.OpenProject:input_type -> mr.v1.OpenProjectRequest
-	1, // 1: mr.v1.Editor.OpenProject:output_type -> mr.v1.OpenProjectResponse
-	1, // [1:2] is the sub-list for method output_type
-	0, // [0:1] is the sub-list for method input_type
-	0, // [0:0] is the sub-list for extension type_name
-	0, // [0:0] is the sub-list for extension extendee
-	0, // [0:0] is the sub-list for field type_name
+	0, // 0: editor.v1.GetStatusRequest.kind:type_name -> editor.v1.EditorKind
+	1, // 1: editor.v1.Editor.OpenProject:input_type -> editor.v1.OpenProjectRequest
+	3, // 2: editor.v1.Editor.GetStatus:input_type -> editor.v1.GetStatusRequest
+	2, // 3: editor.v1.Editor.OpenProject:output_type -> editor.v1.OpenProjectResponse
+	4, // 4: editor.v1.Editor.GetStatus:output_type -> editor.v1.GetStatusResponse
+	3, // [3:5] is the sub-list for method output_type
+	1, // [1:3] is the sub-list for method input_type
+	1, // [1:1] is the sub-list for extension type_name
+	1, // [1:1] is the sub-list for extension extendee
+	0, // [0:1] is the sub-list for field type_name
 }
 
 func init() { file_editor_v1_editor_proto_init() }
@@ -151,13 +304,14 @@ func file_editor_v1_editor_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_editor_v1_editor_proto_rawDesc), len(file_editor_v1_editor_proto_rawDesc)),
-			NumEnums:      0,
-			NumMessages:   2,
+			NumEnums:      1,
+			NumMessages:   4,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
 		GoTypes:           file_editor_v1_editor_proto_goTypes,
 		DependencyIndexes: file_editor_v1_editor_proto_depIdxs,
+		EnumInfos:         file_editor_v1_editor_proto_enumTypes,
 		MessageInfos:      file_editor_v1_editor_proto_msgTypes,
 	}.Build()
 	File_editor_v1_editor_proto = out.File

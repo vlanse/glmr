@@ -15,6 +15,16 @@ var httpClient = &http.Client{
 	Timeout: 30 * time.Second,
 }
 
+type StatusError struct {
+	Method string
+	URL    string
+	Code   int
+}
+
+func (e *StatusError) Error() string {
+	return fmt.Sprintf("%q request to %s failed with code %d %s", e.Method, e.URL, e.Code, http.StatusText(e.Code))
+}
+
 func GET(ctx context.Context, url string, headers map[string]string) ([]byte, error) {
 	return doRequest(ctx, http.MethodGet, url, headers, nil)
 }
@@ -66,7 +76,7 @@ func doRequest(ctx context.Context, method string, url string, headers map[strin
 	}
 
 	if resp.StatusCode != http.StatusOK {
-		return data, fmt.Errorf("%q request to %s failed with code %s", method, url, resp.Status)
+		return data, &StatusError{Method: method, URL: url, Code: resp.StatusCode}
 	}
 
 	return data, nil

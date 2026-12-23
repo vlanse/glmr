@@ -7,6 +7,7 @@
 package v1
 
 import (
+	v1 "github.com/vlanse/glmr/internal/pb/editor/v1"
 	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
@@ -96,15 +97,14 @@ func (*UpdateSettingsResponse) Descriptor() ([]byte, []int) {
 
 // Mirrors glmr-config.yaml: GetSettings returns exactly what UpdateSettings accepts.
 type Config struct {
-	state        protoimpl.MessageState `protogen:"open.v1"`
-	Gitlab       *Config_Gitlab         `protobuf:"bytes,1,opt,name=gitlab,proto3" json:"gitlab,omitempty"`
-	Jira         *Config_Jira           `protobuf:"bytes,2,opt,name=jira,proto3" json:"jira,omitempty"`
-	Editor       *Config_Editor         `protobuf:"bytes,3,opt,name=editor,proto3" json:"editor,omitempty"`
-	ShowStarred  bool                   `protobuf:"varint,4,opt,name=showStarred,proto3" json:"showStarred,omitempty"`
-	Groups       []*Config_Group        `protobuf:"bytes,5,rep,name=groups,proto3" json:"groups,omitempty"`
-	ProjectLinks []*Config_ProjectLink  `protobuf:"bytes,6,rep,name=projectLinks,proto3" json:"projectLinks,omitempty"`
-	// Active config file; filled on read, ignored on write.
-	ConfigPath    string `protobuf:"bytes,7,opt,name=configPath,proto3" json:"configPath,omitempty"`
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Gitlab        *Config_Gitlab         `protobuf:"bytes,1,opt,name=gitlab,proto3" json:"gitlab,omitempty"`
+	Jira          *Config_Jira           `protobuf:"bytes,2,opt,name=jira,proto3" json:"jira,omitempty"`
+	ShowStarred   bool                   `protobuf:"varint,4,opt,name=showStarred,proto3" json:"showStarred,omitempty"`
+	Groups        []*Config_Group        `protobuf:"bytes,5,rep,name=groups,proto3" json:"groups,omitempty"`
+	ProjectLinks  []*Config_ProjectLink  `protobuf:"bytes,6,rep,name=projectLinks,proto3" json:"projectLinks,omitempty"`
+	ConfigPath    string                 `protobuf:"bytes,7,opt,name=configPath,proto3" json:"configPath,omitempty"`
+	Editors       []*Config_Editor       `protobuf:"bytes,8,rep,name=editors,proto3" json:"editors,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -153,13 +153,6 @@ func (x *Config) GetJira() *Config_Jira {
 	return nil
 }
 
-func (x *Config) GetEditor() *Config_Editor {
-	if x != nil {
-		return x.Editor
-	}
-	return nil
-}
-
 func (x *Config) GetShowStarred() bool {
 	if x != nil {
 		return x.ShowStarred
@@ -186,6 +179,13 @@ func (x *Config) GetConfigPath() string {
 		return x.ConfigPath
 	}
 	return ""
+}
+
+func (x *Config) GetEditors() []*Config_Editor {
+	if x != nil {
+		return x.Editors
+	}
+	return nil
 }
 
 type Config_Gitlab struct {
@@ -296,7 +296,9 @@ func (x *Config_Jira) GetUrl() string {
 
 type Config_Editor struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Cmd           string                 `protobuf:"bytes,1,opt,name=cmd,proto3" json:"cmd,omitempty"`
+	Kind          v1.EditorKind          `protobuf:"varint,1,opt,name=kind,proto3,enum=editor.v1.EditorKind" json:"kind,omitempty"`
+	Enabled       bool                   `protobuf:"varint,2,opt,name=enabled,proto3" json:"enabled,omitempty"`
+	Param         map[string]string      `protobuf:"bytes,3,rep,name=param,proto3" json:"param,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -331,11 +333,25 @@ func (*Config_Editor) Descriptor() ([]byte, []int) {
 	return file_settings_v1_settings_proto_rawDescGZIP(), []int{2, 2}
 }
 
-func (x *Config_Editor) GetCmd() string {
+func (x *Config_Editor) GetKind() v1.EditorKind {
 	if x != nil {
-		return x.Cmd
+		return x.Kind
 	}
-	return ""
+	return v1.EditorKind(0)
+}
+
+func (x *Config_Editor) GetEnabled() bool {
+	if x != nil {
+		return x.Enabled
+	}
+	return false
+}
+
+func (x *Config_Editor) GetParam() map[string]string {
+	if x != nil {
+		return x.Param
+	}
+	return nil
 }
 
 type Config_Group struct {
@@ -515,27 +531,33 @@ var File_settings_v1_settings_proto protoreflect.FileDescriptor
 
 const file_settings_v1_settings_proto_rawDesc = "" +
 	"\n" +
-	"\x1asettings/v1/settings.proto\x12\vsettings.v1\x1a\x1cgoogle/api/annotations.proto\"\x14\n" +
+	"\x1asettings/v1/settings.proto\x12\vsettings.v1\x1a\x16editor/v1/editor.proto\x1a\x1cgoogle/api/annotations.proto\"\x14\n" +
 	"\x12GetSettingsRequest\"\x18\n" +
-	"\x16UpdateSettingsResponse\"\xb3\x06\n" +
+	"\x16UpdateSettingsResponse\"\xe6\a\n" +
 	"\x06Config\x122\n" +
 	"\x06gitlab\x18\x01 \x01(\v2\x1a.settings.v1.Config.GitlabR\x06gitlab\x12,\n" +
-	"\x04jira\x18\x02 \x01(\v2\x18.settings.v1.Config.JiraR\x04jira\x122\n" +
-	"\x06editor\x18\x03 \x01(\v2\x1a.settings.v1.Config.EditorR\x06editor\x12 \n" +
+	"\x04jira\x18\x02 \x01(\v2\x18.settings.v1.Config.JiraR\x04jira\x12 \n" +
 	"\vshowStarred\x18\x04 \x01(\bR\vshowStarred\x121\n" +
 	"\x06groups\x18\x05 \x03(\v2\x19.settings.v1.Config.GroupR\x06groups\x12C\n" +
 	"\fprojectLinks\x18\x06 \x03(\v2\x1f.settings.v1.Config.ProjectLinkR\fprojectLinks\x12\x1e\n" +
 	"\n" +
 	"configPath\x18\a \x01(\tR\n" +
-	"configPath\x1aD\n" +
+	"configPath\x124\n" +
+	"\aeditors\x18\b \x03(\v2\x1a.settings.v1.Config.EditorR\aeditors\x1aD\n" +
 	"\x06Gitlab\x12\x10\n" +
 	"\x03url\x18\x01 \x01(\tR\x03url\x12\x14\n" +
 	"\x05token\x18\x02 \x01(\tR\x05token\x12\x12\n" +
 	"\x04bots\x18\x03 \x03(\tR\x04bots\x1a\x18\n" +
 	"\x04Jira\x12\x10\n" +
-	"\x03url\x18\x01 \x01(\tR\x03url\x1a\x1a\n" +
-	"\x06Editor\x12\x10\n" +
-	"\x03cmd\x18\x01 \x01(\tR\x03cmd\x1aT\n" +
+	"\x03url\x18\x01 \x01(\tR\x03url\x1a\xc4\x01\n" +
+	"\x06Editor\x12)\n" +
+	"\x04kind\x18\x01 \x01(\x0e2\x15.editor.v1.EditorKindR\x04kind\x12\x18\n" +
+	"\aenabled\x18\x02 \x01(\bR\aenabled\x12;\n" +
+	"\x05param\x18\x03 \x03(\v2%.settings.v1.Config.Editor.ParamEntryR\x05param\x1a8\n" +
+	"\n" +
+	"ParamEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\x1aT\n" +
 	"\x05Group\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x127\n" +
 	"\bprojects\x18\x02 \x03(\v2\x1b.settings.v1.Config.ProjectR\bprojects\x1a\xb9\x01\n" +
@@ -550,7 +572,7 @@ const file_settings_v1_settings_proto_rawDesc = "" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\x1aK\n" +
 	"\vProjectLink\x12 \n" +
 	"\vdisplayName\x18\x01 \x01(\tR\vdisplayName\x12\x1a\n" +
-	"\btemplate\x18\x02 \x01(\tR\btemplate2\xe8\x01\n" +
+	"\btemplate\x18\x02 \x01(\tR\btemplateJ\x04\b\x03\x10\x042\xe8\x01\n" +
 	"\bSettings\x12h\n" +
 	"\vGetSettings\x12\x1f.settings.v1.GetSettingsRequest\x1a\x13.settings.v1.Config\"#\x82\xd3\xe4\x93\x02\x1d:\x01*\"\x18/settings/v1/GetSettings\x12r\n" +
 	"\x0eUpdateSettings\x12\x13.settings.v1.Config\x1a#.settings.v1.UpdateSettingsResponse\"&\x82\xd3\xe4\x93\x02 :\x01*\"\x1b/settings/v1/UpdateSettingsB*Z(github.com/vlanse/glmr/proto/settings/v1b\x06proto3"
@@ -567,7 +589,7 @@ func file_settings_v1_settings_proto_rawDescGZIP() []byte {
 	return file_settings_v1_settings_proto_rawDescData
 }
 
-var file_settings_v1_settings_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
+var file_settings_v1_settings_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
 var file_settings_v1_settings_proto_goTypes = []any{
 	(*GetSettingsRequest)(nil),     // 0: settings.v1.GetSettingsRequest
 	(*UpdateSettingsResponse)(nil), // 1: settings.v1.UpdateSettingsResponse
@@ -578,25 +600,29 @@ var file_settings_v1_settings_proto_goTypes = []any{
 	(*Config_Group)(nil),           // 6: settings.v1.Config.Group
 	(*Config_Project)(nil),         // 7: settings.v1.Config.Project
 	(*Config_ProjectLink)(nil),     // 8: settings.v1.Config.ProjectLink
-	nil,                            // 9: settings.v1.Config.Project.AttrsEntry
+	nil,                            // 9: settings.v1.Config.Editor.ParamEntry
+	nil,                            // 10: settings.v1.Config.Project.AttrsEntry
+	(v1.EditorKind)(0),             // 11: editor.v1.EditorKind
 }
 var file_settings_v1_settings_proto_depIdxs = []int32{
-	3, // 0: settings.v1.Config.gitlab:type_name -> settings.v1.Config.Gitlab
-	4, // 1: settings.v1.Config.jira:type_name -> settings.v1.Config.Jira
-	5, // 2: settings.v1.Config.editor:type_name -> settings.v1.Config.Editor
-	6, // 3: settings.v1.Config.groups:type_name -> settings.v1.Config.Group
-	8, // 4: settings.v1.Config.projectLinks:type_name -> settings.v1.Config.ProjectLink
-	7, // 5: settings.v1.Config.Group.projects:type_name -> settings.v1.Config.Project
-	9, // 6: settings.v1.Config.Project.attrs:type_name -> settings.v1.Config.Project.AttrsEntry
-	0, // 7: settings.v1.Settings.GetSettings:input_type -> settings.v1.GetSettingsRequest
-	2, // 8: settings.v1.Settings.UpdateSettings:input_type -> settings.v1.Config
-	2, // 9: settings.v1.Settings.GetSettings:output_type -> settings.v1.Config
-	1, // 10: settings.v1.Settings.UpdateSettings:output_type -> settings.v1.UpdateSettingsResponse
-	9, // [9:11] is the sub-list for method output_type
-	7, // [7:9] is the sub-list for method input_type
-	7, // [7:7] is the sub-list for extension type_name
-	7, // [7:7] is the sub-list for extension extendee
-	0, // [0:7] is the sub-list for field type_name
+	3,  // 0: settings.v1.Config.gitlab:type_name -> settings.v1.Config.Gitlab
+	4,  // 1: settings.v1.Config.jira:type_name -> settings.v1.Config.Jira
+	6,  // 2: settings.v1.Config.groups:type_name -> settings.v1.Config.Group
+	8,  // 3: settings.v1.Config.projectLinks:type_name -> settings.v1.Config.ProjectLink
+	5,  // 4: settings.v1.Config.editors:type_name -> settings.v1.Config.Editor
+	11, // 5: settings.v1.Config.Editor.kind:type_name -> editor.v1.EditorKind
+	9,  // 6: settings.v1.Config.Editor.param:type_name -> settings.v1.Config.Editor.ParamEntry
+	7,  // 7: settings.v1.Config.Group.projects:type_name -> settings.v1.Config.Project
+	10, // 8: settings.v1.Config.Project.attrs:type_name -> settings.v1.Config.Project.AttrsEntry
+	0,  // 9: settings.v1.Settings.GetSettings:input_type -> settings.v1.GetSettingsRequest
+	2,  // 10: settings.v1.Settings.UpdateSettings:input_type -> settings.v1.Config
+	2,  // 11: settings.v1.Settings.GetSettings:output_type -> settings.v1.Config
+	1,  // 12: settings.v1.Settings.UpdateSettings:output_type -> settings.v1.UpdateSettingsResponse
+	11, // [11:13] is the sub-list for method output_type
+	9,  // [9:11] is the sub-list for method input_type
+	9,  // [9:9] is the sub-list for extension type_name
+	9,  // [9:9] is the sub-list for extension extendee
+	0,  // [0:9] is the sub-list for field type_name
 }
 
 func init() { file_settings_v1_settings_proto_init() }
@@ -610,7 +636,7 @@ func file_settings_v1_settings_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_settings_v1_settings_proto_rawDesc), len(file_settings_v1_settings_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   10,
+			NumMessages:   11,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

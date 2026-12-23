@@ -2,9 +2,10 @@ syntax = "proto3";
 package settings.v1;
 option go_package = "github.com/vlanse/glmr/proto/settings/v1";
 
+import "editor/v1/editor.proto";
 import "google/api/annotations.proto";
 
-// Reading and writing of glmr-config.yaml.
+// Reading and writing of program configuration
 service Settings {
   // Returns the current configuration with secrets masked.
   rpc GetSettings(GetSettingsRequest) returns (Config) {
@@ -14,7 +15,7 @@ service Settings {
     };
   }
 
-  // Replaces everything that is present in Config.
+  // Replaces everything that is present in current configuration.
   rpc UpdateSettings(Config) returns (UpdateSettingsResponse) {
     option (google.api.http) = {
       post: "/settings/v1/UpdateSettings"
@@ -44,7 +45,9 @@ message Config {
   }
 
   message Editor {
-    string cmd = 1;
+    editor.v1.EditorKind kind = 1;
+    bool enabled = 2;
+    map<string, string> param = 3;
   }
 
   message Group {
@@ -67,10 +70,10 @@ message Config {
 
   Gitlab gitlab = 1;
   Jira jira = 2;
-  Editor editor = 3;
+  reserved 3;
   bool showStarred = 4;
   repeated Group groups = 5;
   repeated ProjectLink projectLinks = 6;
-  // Active config file; filled on read, ignored on write.
   string configPath = 7;
+  repeated Editor editors = 8;
 }

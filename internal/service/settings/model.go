@@ -53,6 +53,12 @@ type ProjectLink struct {
 	Template    string `yaml:"template"`
 }
 
+type Editor struct {
+	Kind    string            `yaml:"kind"`
+	Enabled bool              `yaml:"enabled"`
+	Param   map[string]string `yaml:"param"`
+}
+
 type Config struct {
 	Gitlab struct {
 		URL   string   `yaml:"url"`
@@ -64,9 +70,11 @@ type Config struct {
 		URL string `yaml:"url"`
 	} `yaml:"jira"`
 
-	Editor struct {
+	LegacyEditor struct {
 		Cmd string `yaml:"cmd"`
-	}
+	} `yaml:"editor,omitempty"`
+
+	Editors []Editor `yaml:"editors"`
 
 	ShowStarred bool `yaml:"show_starred"`
 
@@ -105,7 +113,13 @@ func (c Config) mrSettings() mr.Settings {
 
 func (c Config) editorSettings() editor.Settings {
 	settings := editor.Settings{
-		Cmd: c.Editor.Cmd,
+		Integrations: lo.Map(c.editors(), func(item Editor, _ int) editor.Integration {
+			return editor.Integration{
+				Kind:    item.Kind,
+				Enabled: item.Enabled,
+				Param:   item.Param,
+			}
+		}),
 	}
 	for _, p := range c.allProjects() {
 		if len(p.Path) > 0 {
@@ -142,4 +156,18 @@ func (c Config) allProjects() []Project {
 		res = append(res, g.Projects...)
 	}
 	return res
+}
+
+func (c Config) editors() []Editor {
+	if c.Editors != nil {
+		return c.Editors
+	}
+	if c.LegacyEditor.Cmd == "" {
+		return nil
+	}
+	return []Editor{{
+		Kind:    editor.KindBasic,
+		Enabled: true,
+		Param:   map[string]string{editor.ParamCmd: c.LegacyEditor.Cmd},
+	}}
 }

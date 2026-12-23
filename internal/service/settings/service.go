@@ -50,7 +50,9 @@ func New(
 }
 
 func (s *Service) GetWithSecretsMasked() Config {
-	return masked(s.cfgProvider.GetConfig())
+	cfg := masked(s.cfgProvider.GetConfig())
+	cfg.Editors = cfg.editors()
+	return cfg
 }
 
 func (s *Service) Update(cfg Config) error {
@@ -99,6 +101,11 @@ func applyConfig(currentDoc *yaml.Node, cfg Config) error {
 
 	if !isTokenSet(cfg.Gitlab.Token) {
 		cfg.Gitlab.Token = current.Gitlab.Token
+	}
+
+	if len(cfg.Editors) == 0 {
+		cfg.Editors = current.Editors
+		cfg.LegacyEditor = current.LegacyEditor
 	}
 
 	for g := range cfg.Groups {

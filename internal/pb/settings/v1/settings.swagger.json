@@ -7,7 +7,7 @@
   "tags": [
     {
       "name": "Settings",
-      "description": "Reading and writing of glmr-config.yaml."
+      "description": "Reading and writing of program configuration"
     }
   ],
   "consumes": [
@@ -52,7 +52,7 @@
     },
     "/settings/v1/UpdateSettings": {
       "post": {
-        "summary": "Replaces everything that is present in Config.",
+        "summary": "Replaces everything that is present in current configuration.",
         "operationId": "Settings_UpdateSettings",
         "responses": {
           "200": {
@@ -89,8 +89,17 @@
     "ConfigEditor": {
       "type": "object",
       "properties": {
-        "cmd": {
-          "type": "string"
+        "kind": {
+          "$ref": "#/definitions/v1EditorKind"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "param": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
         }
       }
     },
@@ -206,9 +215,6 @@
         "jira": {
           "$ref": "#/definitions/ConfigJira"
         },
-        "editor": {
-          "$ref": "#/definitions/ConfigEditor"
-        },
         "showStarred": {
           "type": "boolean"
         },
@@ -227,11 +233,26 @@
           }
         },
         "configPath": {
-          "type": "string",
-          "description": "Active config file; filled on read, ignored on write."
+          "type": "string"
+        },
+        "editors": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/ConfigEditor"
+          }
         }
       },
       "description": "Mirrors glmr-config.yaml: GetSettings returns exactly what UpdateSettings accepts."
+    },
+    "v1EditorKind": {
+      "type": "string",
+      "enum": [
+        "EDITOR_KIND_UNSPECIFIED",
+        "EDITOR_KIND_BASIC",
+        "EDITOR_KIND_JETBRAINS_BRIDGE"
+      ],
+      "default": "EDITOR_KIND_UNSPECIFIED"
     },
     "v1GetSettingsRequest": {
       "type": "object"

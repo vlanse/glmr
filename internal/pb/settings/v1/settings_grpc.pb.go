@@ -27,11 +27,11 @@ const (
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 //
-// Reading and writing of glmr-config.yaml.
+// Reading and writing of program configuration
 type SettingsClient interface {
 	// Returns the current configuration with secrets masked.
 	GetSettings(ctx context.Context, in *GetSettingsRequest, opts ...grpc.CallOption) (*Config, error)
-	// Replaces everything that is present in Config.
+	// Replaces everything that is present in current configuration.
 	UpdateSettings(ctx context.Context, in *Config, opts ...grpc.CallOption) (*UpdateSettingsResponse, error)
 }
 
@@ -67,11 +67,11 @@ func (c *settingsClient) UpdateSettings(ctx context.Context, in *Config, opts ..
 // All implementations must embed UnimplementedSettingsServer
 // for forward compatibility.
 //
-// Reading and writing of glmr-config.yaml.
+// Reading and writing of program configuration
 type SettingsServer interface {
 	// Returns the current configuration with secrets masked.
 	GetSettings(context.Context, *GetSettingsRequest) (*Config, error)
-	// Replaces everything that is present in Config.
+	// Replaces everything that is present in current configuration.
 	UpdateSettings(context.Context, *Config) (*UpdateSettingsResponse, error)
 	mustEmbedUnimplementedSettingsServer()
 }
