@@ -80,7 +80,7 @@ func (j jetbrains) checkHealth(ctx context.Context) (ideInfo, error) {
 		return ideInfo{}, errors.New("no JetBrains IDE is running")
 	}
 	if !ide.pluginInstalled {
-		return ide, fmt.Errorf("the GLMR Bridge plugin is not installed in %s: add the plugin repository %s (Settings | Plugins | Manage Plugin Repositories)", ide.name, j.pluginRepositoryURL)
+		return ide, fmt.Errorf("the GLMR Bridge plugin is not installed in %s", ide.name)
 	}
 	return ide, nil
 }
